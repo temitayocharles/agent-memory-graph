@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recall-graph"
+version = "0.1.0"
+description = "Relate-backed memory for AI agents: decisions, facts and their provenance as a queryable graph."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["relate-db>=1.6"]
+
+[project.scripts]
+recall = "recall_graph.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
