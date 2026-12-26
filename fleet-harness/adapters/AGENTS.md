@@ -1,6 +1,6 @@
 # Agent adapters — fleet harness MCP
 
-Endpoint: `POST https://<fleet-service>/mcp`, header `Authorization: Bearer <agent-token>`.
+Endpoint (current fallback https://p01--fleet-harness--mq29rgkfn26r.code.run/mcp until DNS verified): `POST https://fleet.tayoca.com/mcp`, header `Authorization: Bearer <agent-token>`.
 Tools: memory_write, memory_read, memory_history, task_create, task_claim,
 task_heartbeat, task_complete, evidence_add, usage_record.
 Rule for every agent: read memory before task, claim before work, heartbeat
@@ -11,7 +11,7 @@ requeue. No status without evidence.
 MCP client config (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.fleet]
-url = "https://<fleet-service>/mcp"
+url = "https://fleet.tayoca.com/mcp"
 bearer_token_env_var = "FLEET_TOKEN_CODEX"
 ```
 Container risks (verified earlier): nested bubblewrap/seccomp can fail in
@@ -21,7 +21,7 @@ headless worker + wrapper claim/heartbeat/complete.
 
 ## Claude Code / Agent SDK
 ```bash
-claude mcp add --transport http fleet https://<fleet-service>/mcp \
+claude mcp add --transport http fleet https://fleet.tayoca.com/mcp \
   --header "Authorization: Bearer $FLEET_TOKEN_CLAUDE"
 ```
 Headless `claude -p` with --max-turns/--max-budget-usd; hooks for audit.
