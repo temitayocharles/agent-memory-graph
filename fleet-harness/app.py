@@ -34,23 +34,45 @@ SCHEMA_COMMON = [
 ]
 
 class DB:
+    # Neon idle rule: lazy connect, close after 60s idle, no polling/watchdog
+    # queries, health never touches DB. Neon then suspends at its own timeout,
+    # preserving the 100 CU-hour/month free allowance.
     def __init__(self, url=None, path='fleet.db'):
-        self.pg = bool(url)
-        self.lock = threading.Lock()
+        self.pg = bool(url); self.url = url; self.path = path
+        self.lock = threading.Lock(); self.conn = None; self.last_use = 0
+        self._schema_done = False
+        if not self.pg: self._connect()
+    def _connect(self):
+        if self.conn is not None: return
         if self.pg:
             import psycopg
-            self.conn = psycopg.connect(url, autocommit=True)
+            self.conn = psycopg.connect(self.url, autocommit=True, connect_timeout=15)
             pk = 'SERIAL PRIMARY KEY'
         else:
-            self.conn = sqlite3.connect(path, check_same_thread=False)
+            self.conn = sqlite3.connect(self.path, check_same_thread=False)
             self.conn.row_factory = sqlite3.Row
             pk = 'INTEGER PRIMARY KEY AUTOINCREMENT'
-        for stmt in SCHEMA_COMMON:
-            self.execute(stmt.format(PK=pk))
+        if not self._schema_done:
+            for stmt in SCHEMA_COMMON:
+                cur = self.conn.cursor(); cur.execute(stmt.format(PK=pk))
+            if not self.pg: self.conn.commit()
+            self._schema_done = True
+        self.last_use = time.time()
+        if self.pg:
+            t = threading.Timer(65, self._close_if_idle); t.daemon = True; t.start()
+    def _close_if_idle(self):
+        with self.lock:
+            if self.conn is not None and time.time() - self.last_use >= 60:
+                try: self.conn.close()
+                except Exception: pass
+                self.conn = None
+            elif self.conn is not None:
+                t = threading.Timer(65, self._close_if_idle); t.daemon = True; t.start()
     def _q(self, sql):
         return sql.replace('?', '%s') if self.pg else sql
     def execute(self, sql, args=()):
         with self.lock:
+            self._connect(); self.last_use = time.time()
             cur = self.conn.cursor()
             cur.execute(self._q(sql), args)
             if not self.pg: self.conn.commit()
