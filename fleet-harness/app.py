@@ -273,7 +273,8 @@ def make_handler(fleet):
     return H
 
 def main():
-    db = DB(os.environ.get('DATABASE_URL'), os.environ.get('FLEET_DB_PATH', 'fleet.db'))
+    # Fleet-specific name only: never inherit another service's DATABASE_URL.
+    db = DB(os.environ.get('FLEET_DATABASE_URL'), os.environ.get('FLEET_DB_PATH', 'fleet.db'))
     fleet = Fleet(db)
     port = int(os.environ.get('PORT', '8080'))
     print(f'fleet-harness listening :{port} db={"postgres" if db.pg else "sqlite"}', flush=True)
